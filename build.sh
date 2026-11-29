@@ -48,6 +48,7 @@ check_inputs() {
     [[ -x "$CLANG_BIN/llvm-strip" ]] || die "Missing llvm-strip: $CLANG_BIN/llvm-strip"
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.vendor_boot" ]] || die "Missing vendor_boot manifest"
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.recovery" ]] || die "Missing recovery manifest"
+    [[ -f "$WORKSPACE/scripts/module_graph.py" ]] || die "Missing module graph helper"
 
     for command_name in make python3 depmod zstd zip xz tar sha256sum; do
         command -v "$command_name" >/dev/null || die "Missing host command: $command_name"

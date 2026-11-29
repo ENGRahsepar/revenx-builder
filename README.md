@@ -6,8 +6,9 @@ RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pip
 
 - Build the kernel and all 316 modules with `JOBS=8`.
 - Use AOSP Clang and isolated `kernel-build-tools` libelf headers/libraries.
-- Split first-stage vendor_boot modules from the remaining vendor_dlkm modules using the existing xaga manifests and actual built filenames.
-- Generate depmod metadata and strip debug sections without removing `.symtab` or `__ksymtab`.
+- Build a complete depmod graph, then derive separate dependency-closed normal-boot and recovery vendor_boot manifests from the existing xaga seeds, sharing any providers required by vendor_dlkm across both modes.
+- Place all remaining modules in vendor_dlkm and generate deterministic dependency-ordered `modules.load` files.
+- Fail packaging on missing graph modules or dependency cycles; strip debug sections without removing `.symtab` or `__ksymtab`.
 - Package `Image.zst`, `module.tar.xz`, `dt/dtb`, and `dt/dtbo.img` in the xaga-6.12 AnyKernel3 layout.
 - Do not flash or publish artifacts automatically.
 
