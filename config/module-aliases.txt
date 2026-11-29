@@ -1,0 +1,4 @@
+# xaga 5.10 seed name -> KuruKurunel/RevenX 6.12 filename
+extcon-mtk-usb.ko extcon_mtk_usb.ko
+rt5133-regulator.ko rt5133_regulator.ko
+xhci-mtk-hcd.ko xhci-mtk-hcd-v2.ko

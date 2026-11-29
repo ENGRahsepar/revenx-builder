@@ -10,4 +10,5 @@
 - Run `./build.sh check` before builds and inspect package contents/module counts after packaging.
 - Keep normal-boot and recovery load lists separate; derive both from the complete module dependency graph and include all required first-stage providers. Share vendor_boot providers required by vendor_dlkm across both modes.
 - Validate both boot and recovery symbol order with combined in-tree and external-vendor `Module.symvers` data.
+- Keep renamed module seeds in `config/module-aliases.txt` explicit and preserve the audited non-symbol probe dependencies in `config/module-dependencies.txt`; do not silently substitute similarly named drivers.
 - When changing build behavior, update `README.md` and this file.

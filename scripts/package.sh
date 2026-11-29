@@ -27,6 +27,8 @@ package_run_depmod() {
     cp -p "$KERNEL_OUT/kernel/modules.builtin.modinfo" "$metadata_dir/"
     depmod -b "$depmod_root" 0.0
     sed -i -e 's|\([^: ]*lib/modules/[^: ]*\)|/\1|g' "$metadata_dir/modules.dep"
+    python3 "$WORKSPACE/scripts/module_graph.py" augment \
+        "$metadata_dir/modules.dep" "$WORKSPACE/config/module-dependencies.txt"
 }
 
 package_depmod() {
@@ -54,17 +56,10 @@ package_global_dependencies() {
 package_filter_manifest() {
     local input="$1"
     local output="$2"
-    local module
 
-    : > "$output"
-    while IFS= read -r module; do
-        [[ -n "$module" && "$module" != \#* ]] || continue
-        module="${module##*/}"
-        [[ "$module" == *.ko ]] || module="$module.ko"
-        if [[ -f "$KERNEL_OUT/dist/modules/$module" ]]; then
-            printf '%s\n' "$module" >> "$output"
-        fi
-    done < "$input"
+    python3 "$WORKSPACE/scripts/module_graph.py" resolve \
+        "$KERNEL_OUT/dist/modules" "$input" \
+        "$WORKSPACE/config/module-aliases.txt" > "$output"
 }
 
 package_first_stage() {

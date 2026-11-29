@@ -1,0 +1,15 @@
+# Non-symbol dependencies required for MediaTek probe and firmware ordering.
+# Entries are applied only when the consumer and each provider exist in the
+# dependency graph being generated.
+mediatek-drm.ko: mtk_iommu.ko mtk-scpsys-mt6895.ko mtk-smi.ko
+extcon_mtk_usb.ko: tcpc_mt6375.ko tcpc_class.ko
+gz_ipc_mod.ko: gz_virtio_mod.ko
+isee.ko: mcDrvModule.ko
+fhctl.ko: mcupm.ko mtk_gpueb.ko mtk_tinysys_ipi.ko
+mali_kbase.ko: ged.ko clk-mt6895-mfgcfg.ko fhctl.ko
+mtk_gpufreq_mt6895.ko: fhctl.ko
+ged.ko: sspm_v3.ko mtk_gpu_qos.ko
+mtk_gpu_qos.ko: mtk_qos.ko
+mtk_qos.ko: sspm_v3.ko tinysys-scmi.ko
+sspm_v3.ko: tinysys-scmi.ko
+mt6375-battery.ko: mt6375.ko mt6375-auxadc.ko mt6375-adc.ko mtk_charger_framework.ko charger_class.ko
