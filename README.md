@@ -1,0 +1,46 @@
+# RevenX builder
+
+RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pipeline. It uses KuruKurunel 6.12.38 as its current source base and keeps the previous xaga update mechanics instead of creating a new flashing format.
+
+## Current scope
+
+- Build the kernel and all 316 modules with `JOBS=8`.
+- Use AOSP Clang and isolated `kernel-build-tools` libelf headers/libraries.
+- Split first-stage vendor_boot modules from the remaining vendor_dlkm modules using the existing xaga manifests and actual built filenames.
+- Generate depmod metadata and strip debug sections without removing `.symtab` or `__ksymtab`.
+- Package `Image.zst`, `module.tar.xz`, `dt/dtb`, and `dt/dtbo.img` in the xaga-6.12 AnyKernel3 layout.
+- Do not flash or publish artifacts automatically.
+
+The stock DTBO from the current Infinity X build is reused. KuruKurunel's `xaga.dtb` supplies the 6.12 base. No MGLRU or root integration is included in the current VNL variant.
+
+## Requirements
+
+The current checkout expects these existing paths:
+
+- Kernel source: `../revenx-6.12` (build artifacts are read from `../revenx-6.12/out`)
+- AnyKernel3: `../revenx-anykernel3` (RevenX packages are written to `revenx-builder/out`)
+- Clang: `~/esk_builder/clang`
+- AOSP build tools: `~/infinity/prebuilts/kernel-build-tools/linux-x86`
+- Module manifests: `~/esk_builder/modules/load`
+- Stock DTBO: `~/infinity/out/target/product/xaga/dtbo.img`
+
+Override paths and settings in the environment or `config.sh` as needed.
+
+## Commands
+
+```bash
+./build.sh env       # show resolved settings
+./build.sh check     # validate inputs without compiling
+./build.sh kernel    # build kernel and in-tree modules
+./build.sh modules   # build and stage vendor modules
+./build.sh dtbs      # build xaga.dtb
+./build.sh package   # package an existing build
+./build.sh all       # build and package everything
+./build.sh clean     # remove only this builder's out/ directory
+```
+
+The complete build must run in this order: `kernel`, `modules`, `dtbs`, then `package`. Vendor modules require `out/kernel/Module.symvers` from the kernel build.
+
+## Validation
+
+`./build.sh package` verifies required inputs, splits actual module filenames, creates depmod metadata, writes a new AK3 zip, and records its SHA-256 in `out/SHA256SUMS`. Before any device test, inspect the zip and module counts. Flashing requires explicit user confirmation.

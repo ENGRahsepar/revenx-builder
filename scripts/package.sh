@@ -1,0 +1,148 @@
+# shellcheck shell=bash
+# RevenX AnyKernel3 packaging for xaga.
+
+package_require_file() {
+    [[ -f "$1" ]] || die "Missing build artifact: $1"
+}
+
+package_copy_modules() {
+    local destination="$1"
+    shift
+
+    mkdir -p "$destination"
+    local module
+    for module in "$@"; do
+        package_require_file "$KERNEL_OUT/dist/modules/$module"
+        cp -p "$KERNEL_OUT/dist/modules/$module" "$destination/"
+        "$CLANG_BIN/llvm-strip" --strip-debug "$destination/$module"
+    done
+}
+
+package_depmod() {
+    local depmod_root="$1"
+    local output_dir="$2"
+
+    cp -p "$KERNEL_OUT/kernel/modules.order" "$depmod_root/lib/modules/0.0/"
+    cp -p "$KERNEL_OUT/kernel/modules.builtin" "$depmod_root/lib/modules/0.0/"
+    cp -p "$KERNEL_OUT/kernel/modules.builtin.modinfo" "$depmod_root/lib/modules/0.0/"
+    depmod -b "$depmod_root" 0.0
+    cp -p "$depmod_root/lib/modules/0.0/modules.alias" "$output_dir/"
+    cp -p "$depmod_root/lib/modules/0.0/modules.dep" "$output_dir/"
+    cp -p "$depmod_root/lib/modules/0.0/modules.softdep" "$output_dir/"
+    sed -i -e 's|\([^: ]*lib/modules/[^: ]*\)|/\1|g' "$output_dir/modules.dep"
+}
+
+package_first_stage() {
+    local stage="$1"
+    local payload="$stage/vendor_boot"
+    local depmod_root="$stage/depmod_boot"
+    local mods_dir="$payload/lib/modules"
+    local depmod_dir="$depmod_root/lib/modules/0.0"
+    local manifest="$stage/first-stage.list"
+
+    : > "$manifest"
+    while IFS= read -r module; do
+        if [[ -f "$KERNEL_OUT/dist/modules/$module" ]]; then
+            printf '%s\n' "$module" >> "$manifest"
+        fi
+    done < <(cat "$MODULE_MANIFEST_DIR/modules.load.vendor_boot" \
+        "$MODULE_MANIFEST_DIR/modules.load.recovery" | sort -u)
+
+    mapfile -t modules < "$manifest"
+    package_copy_modules "$mods_dir" "${modules[@]}"
+
+    mkdir -p "$depmod_dir"
+    cp -p "$mods_dir"/*.ko "$depmod_dir/"
+    cp -p "$manifest" "$mods_dir/modules.load"
+    cp -p "$manifest" "$mods_dir/modules.load.recovery"
+    package_depmod "$depmod_root" "$mods_dir"
+    rm -rf "$depmod_root"
+}
+
+package_second_stage() {
+    local stage="$1"
+    local first_manifest="$stage/first-stage.list"
+    local payload="$stage/vendor_dlkm"
+    local depmod_root="$stage/depmod_dlkm"
+    local mods_dir="$payload/lib/modules"
+    local depmod_dir="$depmod_root/lib/modules/0.0"
+    local remaining="$stage/second-stage.list"
+
+    mkdir -p "$mods_dir" "$depmod_dir"
+    : > "$remaining"
+    local module name
+    for module in "$KERNEL_OUT/dist/modules"/*.ko; do
+        name="$(basename "$module")"
+        if ! grep -qxF "$name" "$first_manifest"; then
+            printf '%s\n' "$name" >> "$remaining"
+        fi
+    done
+
+    mapfile -t modules < "$remaining"
+    package_copy_modules "$mods_dir" "${modules[@]}"
+    cp -p "$mods_dir"/*.ko "$depmod_dir/"
+    cp -p "$remaining" "$mods_dir/modules.load"
+    package_depmod "$depmod_root" "$mods_dir"
+    rm -rf "$depmod_root"
+
+    cat > "$AK3_DIR/config/vendor_dlkm_fs_config" <<'EOF'
+/ 0 0 0755
+/lost+found 0 0 0755
+vendor_dlkm 0 0 0755
+vendor_dlkm/etc 0 0 0755
+vendor_dlkm/etc/NOTICE.xml.gz 0 0 0644
+vendor_dlkm/etc/build.prop 0 0 0644
+vendor_dlkm/etc/fs_config_dirs 0 0 0644
+vendor_dlkm/etc/fs_config_files 0 0 0644
+vendor_dlkm/lib 0 0 0755
+vendor_dlkm/lib/modules 0 0 0755
+EOF
+
+    cat > "$AK3_DIR/config/vendor_dlkm_file_contexts" <<'EOF'
+/ u:object_r:vendor_file:s0
+/vendor_dlkm/etc(/.*)? u:object_r:vendor_configs_file:s0
+/vendor_dlkm(/.*)? u:object_r:vendor_file:s0
+EOF
+
+    for module in "$mods_dir"/*; do
+        name="$(basename "$module")"
+        printf 'vendor_dlkm/lib/modules/%s 0 0 0644\n' "$name" >> "$AK3_DIR/config/vendor_dlkm_fs_config"
+    done
+}
+
+package_revenx() {
+    local stage="$OUT_DIR/packaging"
+    local package_out="$OUT_DIR/$PACKAGE_NAME"
+
+    package_require_file "$KERNEL_OUT/dist/Image.gz"
+    package_require_file "$KERNEL_OUT/kernel/arch/arm64/boot/Image"
+    package_require_file "$KERNEL_OUT/dtb/xaga.dtb"
+
+    rm -rf "$stage"
+    mkdir -p "$stage" "$AK3_DIR/config" "$AK3_DIR/dt"
+
+    package_first_stage "$stage"
+    package_second_stage "$stage"
+
+    tar -C "$stage" -cvpf - vendor_boot vendor_dlkm | xz -9e -T0 > "$OUT_DIR/module.tar.xz"
+    cp -fp "$OUT_DIR/module.tar.xz" "$AK3_DIR/"
+
+    cp -fp "$KERNEL_OUT/dtb/xaga.dtb" "$AK3_DIR/dt/dtb"
+    cp -fp "$STOCK_DTBO" "$AK3_DIR/dt/dtbo.img"
+
+    zstd -q -19 -T"$JOBS" -f "$KERNEL_OUT/kernel/arch/arm64/boot/Image" \
+        -o "$AK3_DIR/Image.zst"
+    (cd "$AK3_DIR" && sha256sum Image.zst > Image.zst.sha256)
+
+    sed -i "s|^kernel.string=.*|kernel.string=$KERNEL_NAME $KERNEL_VERSION for xaga by ENGRahsepar|" \
+        "$AK3_DIR/anykernel.sh"
+
+    (
+        cd "$AK3_DIR"
+        rm -f "$package_out"
+        zip -q -r9 "$package_out" . -x '.git/*' 'README.md'
+        (cd "$OUT_DIR" && sha256sum "$(basename "$package_out")" > SHA256SUMS)
+    )
+
+    log "Package created: $package_out"
+}
