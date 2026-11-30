@@ -1,0 +1,42 @@
+# Controlled RevenX device testing
+
+## Current scope
+
+The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38, the guarded AFBC correction, the legacy Infinity X HWC adapter, and all six native camera sensors. It contains no root integration and no MGLRU. Local compilation and repacking do not prove device boot or hardware compatibility.
+
+## Before flashing
+
+- Flash only after explicit user confirmation. The builder and AK3 repositories never flash automatically.
+- Keep the working Infinity X installation and a verified backup of its boot, vendor_boot, vendor_dlkm, and DTBO images, plus the existing working RevenX 6.12.38 candidate.
+- Confirm the active slot and a reliable recovery/rollback path. Do not replace both slots with an unvalidated kernel.
+- Keep Infinity's vendor, VCP/SSPM/GPUEB partition images, and restored camera userspace unchanged. Do not install KuruKurunel's customized vendor.
+- Verify the ZIP integrity and compare `out/SHA256SUMS` with the actual package hash.
+- Keep the device charged and do not interrupt image writes.
+
+## Test sequence
+
+1. Boot recovery first. Check kernel startup, UFS, first-stage mounts, RevenX logo, panel/backlight, touch, and `Unknown symbol`/duplicate-symbol errors.
+2. Boot Android normally. Check normal init startup, `sys.boot_completed`, SurfaceFlinger, HWC, and PQ service registration. The legacy HWC diagnostic should appear when HWC uses the old layering ABI.
+3. Verify `uname -a` reports 6.12.119-RevenX and every loaded module has matching 6.12.119-RevenX vermagic.
+4. Check native GPUEB/VCP/SSPM probe and IPI errors, display frame takeover, brightness, refresh, screen off/on, and suspend/resume.
+5. Check `/dev/mali0`, EGL, Vulkan 1.3, and actual 3D rendering. Preserve r54 UK 1.38; do not replace graphics userspace to mask a kernel failure.
+6. Check RGB888/AFBC, video layers, screenshots, charging, USB, touch, camera preview/video, and every available sensor variant.
+7. Check Wi-Fi, Bluetooth, modem/IMS, audio, and recovery reboot. Do not change unrelated vendor components during this first test.
+
+## Evidence collection
+
+After Android starts, run this on the build host:
+
+```bash
+./scripts/collect-device-logs.sh
+```
+
+It writes read-only evidence to `out/device-logs/<timestamp>/` and does not change device props, services, SELinux, or partitions. Preserve recovery logs separately when Android ADB is unavailable.
+
+Important evidence includes init failures, `Unknown symbol`, GPUEB/IPI errors, malformed HRT data, HWC/SurfaceFlinger crashes, PQ service availability, Mali release mismatches, camera errors, and IMS/modem failures.
+
+## Rollback and next changes
+
+If recovery or Android fails, return to the verified backup using the established recovery/fastboot path. Do not repeatedly flash experimental builds over the only working installation.
+
+Analyze logs before changing anything else. Keep fixes narrow and reversible. PQ startup needs no adapter; unsupported rich PQ features must not receive fake success handlers. Keep any future BakaSU/SUSFS/LXC/NoMount work separate from this vanilla test. No OTA or validated release should be published from a successful build alone.
