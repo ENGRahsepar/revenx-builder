@@ -100,8 +100,10 @@ run_kernel_target() {
         ./build.sh config
         if [[ "$BOOT_DEBUG" == "1" ]]; then
             export KCFLAGS="-DREVENX_BOOT_DEBUG"
+            ./scripts/config --file "$KERNEL_OUT/.config" -d STATIC_USERMODEHELPER
         else
             unset KCFLAGS
+            ./scripts/config --file "$KERNEL_OUT/.config" -e STATIC_USERMODEHELPER
         fi
         ./build.sh "$target"
     )
