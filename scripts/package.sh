@@ -191,6 +191,11 @@ package_revenx() {
     package_second_stage "$stage"
     rm -rf "$stage/depmod_all"
 
+    if [[ "$BOOT_DEBUG" == "1" ]]; then
+        package_require_file "$WORKSPACE/scripts/revenx-debug.sh"
+        cp -fp "$WORKSPACE/scripts/revenx-debug.sh" "$stage/vendor_boot/revenx-debug.sh"
+    fi
+
     tar -C "$stage" -cvpf - vendor_boot vendor_dlkm | xz -9e -T0 > "$OUT_DIR/module.tar.xz"
     cp -fp "$OUT_DIR/module.tar.xz" "$AK3_DIR/"
 

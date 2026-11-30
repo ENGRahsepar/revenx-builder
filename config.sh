@@ -3,7 +3,15 @@
 
 KERNEL_NAME="RevenX"
 KERNEL_VERSION="6.12.119"
-VARIANT="VNL"
+BOOT_DEBUG="${BOOT_DEBUG:-0}"
+if [[ "$BOOT_DEBUG" == "1" ]]; then
+    VARIANT="VNL-DEBUG"
+elif [[ "$BOOT_DEBUG" == "0" ]]; then
+    VARIANT="VNL"
+else
+    printf 'BOOT_DEBUG must be 0 or 1\n' >&2
+    return 1
+fi
 LOCALVERSION="-RevenX"
 
 KERNEL_SRC="${KERNEL_SRC:-$WORKSPACE/../revenx-6.12}"

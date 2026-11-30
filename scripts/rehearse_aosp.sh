@@ -58,6 +58,9 @@ update_vendor_modules() (
         [[ -f "$module" ]]
         set -- "$@" "add 0644 $module $module"
     done
+    if [[ -f revenx-debug.sh ]]; then
+        set -- "$@" "add 0755 revenx-debug.sh revenx-debug.sh"
+    fi
     "$BIN/magiskboot" cpio "$archive" "$@"
 )
 
@@ -125,6 +128,12 @@ for ramdisk in vendor_ramdisk/*.cpio; do
     "$BIN/magiskboot" cpio "$ramdisk" "exists lib/modules" >/dev/null 2>&1 || continue
     count="$("$BIN/busybox" cpio -t < "$ramdisk" | grep -c '^lib/modules/.*\.ko$')"
     actual_first=$((actual_first + count))
+    if [[ "$BOOT_DEBUG" == "1" ]]; then
+        "$BIN/magiskboot" cpio "$ramdisk" "exists revenx-debug.sh" >/dev/null 2>&1 || {
+            printf 'Debug script missing from vendor_boot: %s\n' "$ramdisk" >&2
+            exit 1
+        }
+    fi
 done
 expected_first="$(find "$MODULES/vendor_boot/lib/modules" -maxdepth 1 -name '*.ko' | wc -l)"
 [[ "$actual_first" -eq "$expected_first" ]]

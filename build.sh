@@ -54,6 +54,9 @@ check_inputs() {
     [[ -f "$WORKSPACE/scripts/module_graph.py" ]] || die "Missing module graph helper"
     [[ -f "$WORKSPACE/scripts/check_syms.py" ]] || die "Missing symbol checker"
     [[ -f "$WORKSPACE/scripts/validate_symbols.sh" ]] || die "Missing symbol validation driver"
+    if [[ "$BOOT_DEBUG" == "1" && ! -f "$WORKSPACE/scripts/revenx-debug.sh" ]]; then
+        die "Missing early-boot debug script"
+    fi
     [[ -f "$WORKSPACE/config/module-aliases.txt" ]] || die "Missing module aliases"
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
 
@@ -77,6 +80,7 @@ CLANG_BIN=$CLANG_BIN
 LIBELF_ROOT=$LIBELF_ROOT
 JOBS=$JOBS
 XAGA_VCP_FIRMWARE=$XAGA_VCP_FIRMWARE
+BOOT_DEBUG=$BOOT_DEBUG
 PACKAGE_NAME=$PACKAGE_NAME
 EOF
 }
@@ -90,9 +94,15 @@ run_kernel_target() {
         export PATH="$CLANG_BIN:$PATH"
         export HOSTCFLAGS="-I$LIBELF_ROOT/include"
         export HOSTLDFLAGS="-L$LIBELF_ROOT/lib64 -Wl,-rpath,$LIBELF_ROOT/lib64"
-        export JOBS XAGA_VCP_FIRMWARE LOCALVERSION
+        export JOBS XAGA_VCP_FIRMWARE LOCALVERSION BOOT_DEBUG
         export KBUILD_BUILD_USER KBUILD_BUILD_HOST KBUILD_BUILD_VERSION
         export OUT_DIR="$KERNEL_OUT"
+        ./build.sh config
+        if [[ "$BOOT_DEBUG" == "1" ]]; then
+            ./scripts/config --file "$KERNEL_OUT/.config" -e REVENX_BOOT_DEBUG
+        else
+            ./scripts/config --file "$KERNEL_OUT/.config" -d REVENX_BOOT_DEBUG
+        fi
         ./build.sh "$target"
     )
 }

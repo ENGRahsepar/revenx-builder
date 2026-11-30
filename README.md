@@ -59,3 +59,5 @@ After an explicitly confirmed device test, collect read-only evidence with:
 ```
 
 Logs are written to `out/device-logs/<timestamp>/`. The collector does not change device properties, services, SELinux state, or partitions. It captures kernel/Android logs, modules, device nodes, SurfaceFlinger, display, graphics, camera, battery, radio, and sensor state for compatibility triage.
+
+For a boot hang before adbd starts, build a separate debug candidate with `BOOT_DEBUG=1 ./build.sh all`. After explicit user confirmation and flashing, its optional helper retries after 20, 40, and 60 seconds and writes diagnostics to `/metadata/revenx-debug` on the early-mounted, unencrypted metadata partition. Recovery can mount `/metadata` read-only to retrieve the logs. Vanilla `VNL` builds do not include the helper.

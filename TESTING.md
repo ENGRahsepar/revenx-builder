@@ -25,6 +25,8 @@ The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38,
 
 ## Evidence collection
 
+If the device hangs before adbd starts, use the separate `BOOT_DEBUG=1 ./build.sh all` candidate after explicit confirmation. Its helper retries after 20, 40, and 60 seconds and writes to `/metadata/revenx-debug`. Return to recovery and mount `/metadata` read-only to retrieve the files. Do not use `/data` for these logs: it is encrypted and inaccessible in this failure state. The debug helper does not change props, SELinux, services, or boot configuration, and it is excluded from vanilla builds.
+
 After Android starts, run this on the build host:
 
 ```bash
