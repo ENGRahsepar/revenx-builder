@@ -99,9 +99,9 @@ run_kernel_target() {
         export OUT_DIR="$KERNEL_OUT"
         ./build.sh config
         if [[ "$BOOT_DEBUG" == "1" ]]; then
-            ./scripts/config --file "$KERNEL_OUT/.config" -e REVENX_BOOT_DEBUG
+            export KCFLAGS="-DREVENX_BOOT_DEBUG"
         else
-            ./scripts/config --file "$KERNEL_OUT/.config" -d REVENX_BOOT_DEBUG
+            unset KCFLAGS
         fi
         ./build.sh "$target"
     )
