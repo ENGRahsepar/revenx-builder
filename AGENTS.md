@@ -7,6 +7,7 @@
 - Preserve r54 UK 1.38 and Vulkan 1.3 userspace compatibility.
 - Use the existing xaga-6.12 AnyKernel3 layout; do not invent a new flashing format.
 - Do not flash packages or publish releases without explicit user confirmation.
+- Device evidence collection must remain read-only; do not change props, services, SELinux, or partitions during log capture.
 - Run `./build.sh check` before builds and inspect package contents/module counts after packaging.
 - Keep normal-boot and recovery load lists separate; derive both from the complete module dependency graph and include all required first-stage providers. Share vendor_boot providers required by vendor_dlkm across both modes.
 - Validate both boot and recovery symbol order with combined in-tree and external-vendor `Module.symvers` data.

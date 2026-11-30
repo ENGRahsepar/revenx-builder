@@ -46,3 +46,11 @@ The complete build must run in this order: `kernel`, `modules`, `dtbs`, then `pa
 ## Validation
 
 `./build.sh package` verifies required inputs, splits actual module filenames, creates depmod metadata, writes a new AK3 zip, and records its SHA-256 in `out/SHA256SUMS`. Before any device test, inspect the zip and module counts. Flashing requires explicit user confirmation.
+
+After an explicitly confirmed device test, collect read-only evidence with:
+
+```bash
+./scripts/collect-device-logs.sh
+```
+
+Logs are written to `out/device-logs/<timestamp>/`. The collector does not change device properties, services, SELinux state, or partitions. It captures kernel/Android logs, modules, device nodes, SurfaceFlinger, display, graphics, camera, battery, radio, and sensor state for compatibility triage.
