@@ -1,6 +1,6 @@
 # RevenX builder
 
-RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pipeline. It uses KuruKurunel 6.12.38 as its current source base and keeps the previous xaga update mechanics instead of creating a new flashing format.
+RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pipeline. It uses the KuruKurunel xaga base updated through Android 16/Linux 6.12.119 LTS and keeps the previous xaga update mechanics instead of creating a new flashing format.
 
 ## Current scope
 
@@ -37,6 +37,7 @@ Override paths and settings in the environment or `config.sh` as needed.
 ./build.sh modules   # build and stage vendor modules
 ./build.sh dtbs      # build xaga.dtb
 ./build.sh package   # package an existing build
+./build.sh rehearse  # repack and verify Infinity images locally, without flashing
 ./build.sh all       # build and package everything
 ./build.sh clean     # remove only this builder's out/ directory
 ```

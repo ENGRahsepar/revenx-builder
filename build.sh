@@ -20,7 +20,7 @@ die() {
 
 usage() {
     cat <<'EOF'
-Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|all|clean]
+Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|rehearse|all|clean]
 
   env       Print resolved build settings.
   check     Validate sources, tools, manifests and stock DTBO without compiling.
@@ -30,6 +30,7 @@ Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|all|clea
   modules   Build and stage vendor modules.
   dtbs      Build xaga.dtb.
   package   Build the RevenX AnyKernel3 zip from existing artifacts.
+  rehearse  Repack and verify Infinity images locally without flashing.
   all       Run check, kernel, modules, dtbs and package.
   clean     Remove only this builder's out/ directory.
 EOF
@@ -110,6 +111,10 @@ main() {
         package)
             check_inputs
             package_revenx
+            ;;
+        rehearse)
+            check_inputs
+            "$WORKSPACE/scripts/rehearse_aosp.sh"
             ;;
         all)
             check_inputs
