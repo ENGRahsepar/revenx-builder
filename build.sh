@@ -20,7 +20,7 @@ die() {
 
 usage() {
     cat <<'EOF'
-Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|rehearse|all|clean]
+Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|symbols|rehearse|validate|all|clean]
 
   env       Print resolved build settings.
   check     Validate sources, tools, manifests and stock DTBO without compiling.
@@ -30,7 +30,9 @@ Usage: ./build.sh [env|check|config|prepare|kernel|modules|dtbs|package|rehearse
   modules   Build and stage vendor modules.
   dtbs      Build xaga.dtb.
   package   Build the RevenX AnyKernel3 zip from existing artifacts.
+  symbols   Check normal and recovery module symbols and load order.
   rehearse  Repack and verify Infinity images locally without flashing.
+  validate  Run package, symbols and rehearsal validation.
   all       Run check, kernel, modules, dtbs and package.
   clean     Remove only this builder's out/ directory.
 EOF
@@ -50,6 +52,8 @@ check_inputs() {
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.vendor_boot" ]] || die "Missing vendor_boot manifest"
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.recovery" ]] || die "Missing recovery manifest"
     [[ -f "$WORKSPACE/scripts/module_graph.py" ]] || die "Missing module graph helper"
+    [[ -f "$WORKSPACE/scripts/check_syms.py" ]] || die "Missing symbol checker"
+    [[ -f "$WORKSPACE/scripts/validate_symbols.sh" ]] || die "Missing symbol validation driver"
     [[ -f "$WORKSPACE/config/module-aliases.txt" ]] || die "Missing module aliases"
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
 
@@ -112,8 +116,18 @@ main() {
             check_inputs
             package_revenx
             ;;
+        symbols)
+            check_inputs
+            "$WORKSPACE/scripts/validate_symbols.sh"
+            ;;
         rehearse)
             check_inputs
+            "$WORKSPACE/scripts/rehearse_aosp.sh"
+            ;;
+        validate)
+            check_inputs
+            package_revenx
+            "$WORKSPACE/scripts/validate_symbols.sh"
             "$WORKSPACE/scripts/rehearse_aosp.sh"
             ;;
         all)

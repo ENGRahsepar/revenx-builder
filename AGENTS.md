@@ -9,7 +9,7 @@
 - Do not flash packages or publish releases without explicit user confirmation.
 - Device evidence collection must remain read-only; do not change props, services, SELinux, or partitions during log capture.
 - Run `./build.sh check` before builds and inspect package contents/module counts after packaging.
-- Run `./build.sh rehearse` after packaging to verify Infinity image sizes, kernel/DTB identity, first-stage module counts, and vendor_dlkm contents without flashing.
+- Run `./build.sh validate` after packaging to verify both symbol suites, Infinity image sizes, kernel/DTB identity, first-stage module counts, and vendor_dlkm contents without flashing.
 - Keep normal-boot and recovery load lists separate; derive both from the complete module dependency graph and include all required first-stage providers. Share vendor_boot providers required by vendor_dlkm across both modes.
 - Validate both boot and recovery symbol order with combined in-tree and external-vendor `Module.symvers` data.
 - Keep renamed module seeds in `config/module-aliases.txt` explicit and preserve the audited non-symbol probe dependencies in `config/module-dependencies.txt`; do not silently substitute similarly named drivers.

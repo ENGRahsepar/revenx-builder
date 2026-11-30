@@ -37,7 +37,9 @@ Override paths and settings in the environment or `config.sh` as needed.
 ./build.sh modules   # build and stage vendor modules
 ./build.sh dtbs      # build xaga.dtb
 ./build.sh package   # package an existing build
+./build.sh symbols   # check normal/recovery module symbols and load order
 ./build.sh rehearse  # repack and verify Infinity images locally, without flashing
+./build.sh validate  # package, run both symbol checks, and rehearse locally
 ./build.sh all       # build and package everything
 ./build.sh clean     # remove only this builder's out/ directory
 ```

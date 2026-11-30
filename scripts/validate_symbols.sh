@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Validate normal and recovery module symbols/order for the current package.
+set -Eeuo pipefail
+
+WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../config.sh
+source "$WORKSPACE/config.sh"
+P="$OUT_DIR/packaging"
+S="$OUT_DIR/symbol-check"
+[[ -x "$CLANG_BIN/llvm-nm" ]] || {
+    printf 'Missing llvm-nm: %s\n' "$CLANG_BIN/llvm-nm" >&2
+    exit 1
+}
+[[ -s "$KERNEL_OUT/kernel/Module.symvers" && -s "$KERNEL_OUT/vendor-modules/Module.symvers" ]] || {
+    printf 'Both in-tree and vendor Module.symvers files are required\n' >&2
+    exit 1
+}
+
+rm -rf "$S"
+mkdir -p "$S"
+cp -a "$P/vendor_boot/lib/modules/." "$S/"
+cp -a "$P/vendor_dlkm/lib/modules/." "$S/"
+cat "$KERNEL_OUT/kernel/Module.symvers" \
+    "$KERNEL_OUT/vendor-modules/Module.symvers" > "$S/combined.symvers"
+cat "$P/vendor_boot/lib/modules/modules.load" \
+    "$P/vendor_dlkm/lib/modules/modules.load" > "$S/modules.load.normal"
+cat "$P/vendor_boot/lib/modules/modules.load.recovery" \
+    "$P/vendor_dlkm/lib/modules/modules.load" > "$S/modules.load.recovery"
+
+status=0
+for profile in normal recovery; do
+    printf '[RevenX symbols] Checking %s\n' "$profile"
+    if ! NM="$CLANG_BIN/llvm-nm" python3 "$WORKSPACE/scripts/check_syms.py" \
+        "$S/combined.symvers" "$S" "$S/modules.load.$profile" \
+        > "$S/report-$profile.txt" 2>&1; then
+        status=1
+    fi
+    tail -n 2 "$S/report-$profile.txt"
+done
+exit "$status"
