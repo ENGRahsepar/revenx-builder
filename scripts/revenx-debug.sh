@@ -6,6 +6,7 @@ OUT=/metadata/revenx-debug
 setup_usb_composite() {
     usb_gadget=/config/usb_gadget/g1
     usb_wait=0
+    echo "RevenX USB composite: waiting for gadget" > /dev/kmsg
 
     while [ ! -d "$usb_gadget/functions" ] ||
           [ ! -d "$usb_gadget/configs/b.1" ]; do
@@ -17,6 +18,7 @@ setup_usb_composite() {
         sleep 1
     done
 
+    echo "RevenX USB composite: gadget found" > /dev/kmsg
     if [ ! -d "$usb_gadget/functions/acm.gs0" ] &&
        ! mkdir "$usb_gadget/functions/acm.gs0"; then
         echo "RevenX USB composite: ACM creation failed" > /dev/kmsg
@@ -41,15 +43,19 @@ setup_usb_composite() {
     echo "RevenX USB composite: ACM console ready; ADB remains enabled" > /dev/kmsg
 }
 
-# Launch before SELinux loads so the delayed ConfigFS setup retains access.
-setup_usb_composite &
+# Complete USB setup before metadata capture. A metadata failure must not
+# terminate a background job before it can create the ACM function.
+setup_usb_composite
 
 # This process starts before Android loads SELinux policy. Prepare the mount
 # and every output descriptor now; later captures must not depend on new
 # metadata mount/open permissions after enforcement begins.
 if ! grep -q ' /metadata ' /proc/mounts; then
     mkdir -p /metadata
-    mount -t ext4 /dev/block/by-name/metadata /metadata || exit 1
+    mount -t ext4 /dev/block/by-name/metadata /metadata || {
+        echo "RevenX debug: metadata mount failed; ACM remains active" > /dev/kmsg
+        exit 1
+    }
 fi
 if grep -q ' /metadata [^ ]* [^ ]* ro' /proc/mounts; then
     mount -o remount,rw /metadata || exit 1
