@@ -70,7 +70,7 @@ check_inputs() {
     done
     while read -r profile firmware expected; do
         [[ -z "$profile" || "${profile:0:1}" == "#" || "$profile" != "$XAGA_VCP_FIRMWARE" ]] && continue
-        actual="$(sha256sum "$FIRMWARE_DIR/$firmware.img")"
+        actual="$(sha256sum "$FIRMWARE_DIR/$firmware")"
         actual="${actual%% *}"
         [[ "$actual" == "$expected" ]] || \
             die "Firmware hash mismatch: $XAGA_VCP_FIRMWARE/$firmware.img"
