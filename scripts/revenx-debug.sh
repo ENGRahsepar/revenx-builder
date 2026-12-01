@@ -1,61 +1,13 @@
 #!/system/bin/sh
-# Diagnostics write only to /metadata/revenx-debug. The debug-only USB setup
-# adds a persistent ACM function; Android retains control of ADB and the UDC.
+# Read-only RevenX diagnostics except for files in /metadata/revenx-debug.
 OUT=/metadata/revenx-debug
-
-setup_usb_composite() {
-    usb_gadget=/config/usb_gadget/g1
-    usb_wait=0
-    echo "RevenX USB composite: waiting for gadget" > /dev/kmsg
-
-    while [ ! -d "$usb_gadget/functions" ] ||
-          [ ! -d "$usb_gadget/configs/b.1" ]; do
-        usb_wait=$((usb_wait + 1))
-        if [ "$usb_wait" -gt 120 ]; then
-            echo "RevenX USB composite: gadget setup timed out" > /dev/kmsg
-            return 1
-        fi
-        sleep 1
-    done
-
-    echo "RevenX USB composite: gadget found" > /dev/kmsg
-    if [ ! -d "$usb_gadget/functions/acm.gs0" ] &&
-       ! mkdir "$usb_gadget/functions/acm.gs0"; then
-        echo "RevenX USB composite: ACM creation failed" > /dev/kmsg
-        return 1
-    fi
-    if [ -f "$usb_gadget/functions/acm.gs0/console" ]; then
-        echo 1 > "$usb_gadget/functions/acm.gs0/console" || {
-            echo "RevenX USB composite: console enable failed" > /dev/kmsg
-            return 1
-        }
-    fi
-
-    # Android init removes f1-f3 and the gadget HAL removes function* links.
-    # This distinct link survives both resets, while Android adds ffs.adb and
-    # controls enumeration. Do not write UDC here or claim the gadget early.
-    if [ ! -L "$usb_gadget/configs/b.1/revenx-acm" ] &&
-       ! ln -s "$usb_gadget/functions/acm.gs0"            "$usb_gadget/configs/b.1/revenx-acm"; then
-        echo "RevenX USB composite: ACM link failed" > /dev/kmsg
-        return 1
-    fi
-
-    echo "RevenX USB composite: ACM console ready; ADB remains enabled" > /dev/kmsg
-}
-
-# Complete USB setup before metadata capture. A metadata failure must not
-# terminate a background job before it can create the ACM function.
-setup_usb_composite
 
 # This process starts before Android loads SELinux policy. Prepare the mount
 # and every output descriptor now; later captures must not depend on new
 # metadata mount/open permissions after enforcement begins.
 if ! grep -q ' /metadata ' /proc/mounts; then
     mkdir -p /metadata
-    mount -t ext4 /dev/block/by-name/metadata /metadata || {
-        echo "RevenX debug: metadata mount failed; ACM remains active" > /dev/kmsg
-        exit 1
-    }
+    mount -t ext4 /dev/block/by-name/metadata /metadata || exit 1
 fi
 if grep -q ' /metadata [^ ]* [^ ]* ro' /proc/mounts; then
     mount -o remount,rw /metadata || exit 1
