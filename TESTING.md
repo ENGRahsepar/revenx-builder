@@ -27,6 +27,8 @@ The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38,
 
 If the device hangs before adbd starts, use the separate `BOOT_DEBUG=1 ./build.sh all` candidate after explicit confirmation. Its helper starts `/system/bin/sh` before SELinux loads, keeps that process alive for all captures, retries after 20, 40, and 60 seconds, and writes to `/metadata/revenx-debug`. It mounts `/metadata` read-write only when necessary for capture and opens every output file before SELinux loads, so delayed writes do not depend on later metadata permissions. It writes nowhere else. Return to recovery and mount `/metadata` read-only to retrieve the files. Do not use `/data` for these logs: it is encrypted and inaccessible in this failure state. The debug helper does not change props, SELinux policy, services, or boot configuration, and it is excluded from vanilla builds.
 
+For live output before adbd starts, the debug build also exposes a `g_serial` CDC-ACM console with `CON_ENABLED` and without `CON_PRINTBUFFER`, so only new kernel messages are sent. After it enumerates, use `screen /dev/ttyACM0 115200` or `cat /dev/ttyACM0` on the build host. The gadget interface is occupied in this debug mode; VNL disables it.
+
 After Android starts, run this on the build host:
 
 ```bash
