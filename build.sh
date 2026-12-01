@@ -40,6 +40,10 @@ EOF
 
 check_inputs() {
     local command_name
+    local firmware
+    local profile
+    local expected
+    local actual
 
     [[ -x "$KERNEL_SRC/build.sh" ]] || die "Missing kernel build script: $KERNEL_SRC/build.sh"
     [[ -f "$KERNEL_SRC/modules.xaga" ]] || die "Missing module manifest: $KERNEL_SRC/modules.xaga"
@@ -59,6 +63,18 @@ check_inputs() {
     fi
     [[ -f "$WORKSPACE/config/module-aliases.txt" ]] || die "Missing module aliases"
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
+    [[ -f "$WORKSPACE/config/firmware-hashes.txt" ]] || die "Missing firmware hash manifest"
+    for firmware in gpueb sspm vcp; do
+        [[ -s "$FIRMWARE_DIR/$firmware.img" ]] || \
+            die "Missing $XAGA_VCP_FIRMWARE firmware: $FIRMWARE_DIR/$firmware.img"
+    done
+    while read -r profile firmware expected; do
+        [[ -z "$profile" || "${profile:0:1}" == "#" || "$profile" != "$XAGA_VCP_FIRMWARE" ]] && continue
+        actual="$(sha256sum "$FIRMWARE_DIR/$firmware.img")"
+        actual="${actual%% *}"
+        [[ "$actual" == "$expected" ]] || \
+            die "Firmware hash mismatch: $XAGA_VCP_FIRMWARE/$firmware.img"
+    done < "$WORKSPACE/config/firmware-hashes.txt"
 
     for command_name in make python3 depmod zstd zip xz tar sha256sum; do
         command -v "$command_name" >/dev/null || die "Missing host command: $command_name"
@@ -80,6 +96,7 @@ CLANG_BIN=$CLANG_BIN
 LIBELF_ROOT=$LIBELF_ROOT
 JOBS=$JOBS
 XAGA_VCP_FIRMWARE=$XAGA_VCP_FIRMWARE
+FIRMWARE_DIR=$FIRMWARE_DIR
 BOOT_DEBUG=$BOOT_DEBUG
 PACKAGE_NAME=$PACKAGE_NAME
 EOF
@@ -101,7 +118,7 @@ run_kernel_target() {
         if [[ "$BOOT_DEBUG" == "1" ]]; then
             export KCFLAGS="-DREVENX_BOOT_DEBUG"
             ./scripts/config --file "$KERNEL_OUT/kernel/.config" -d STATIC_USERMODEHELPER
-            ./scripts/config --file "$KERNEL_OUT/kernel/.config" -e USB_G_SERIAL -e U_SERIAL_CONSOLE
+            ./scripts/config --file "$KERNEL_OUT/kernel/.config" -d USB_G_SERIAL -e U_SERIAL_CONSOLE
         else
             unset KCFLAGS
             ./scripts/config --file "$KERNEL_OUT/kernel/.config" -e STATIC_USERMODEHELPER

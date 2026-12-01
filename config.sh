@@ -25,6 +25,19 @@ CLANG_BIN="${CLANG_BIN:-$HOME/esk_builder/clang/bin}"
 LIBELF_ROOT="${LIBELF_ROOT:-$HOME/infinity/prebuilts/kernel-build-tools/linux-x86}"
 JOBS="${JOBS:-8}"
 XAGA_VCP_FIRMWARE="${XAGA_VCP_FIRMWARE:-native}"
+FIRMWARE_ROOT="${FIRMWARE_ROOT:-$WORKSPACE/../firmware}"
+case "$XAGA_VCP_FIRMWARE" in
+    native)
+        FIRMWARE_DIR="${FIRMWARE_DIR:-$FIRMWARE_ROOT/xaga-native}"
+        ;;
+    aristotle)
+        FIRMWARE_DIR="${FIRMWARE_DIR:-$FIRMWARE_ROOT/aristotle-os3.0.5}"
+        ;;
+    *)
+        printf 'XAGA_VCP_FIRMWARE must be native or aristotle\n' >&2
+        return 1
+        ;;
+esac
 
 KBUILD_BUILD_USER="A.Rahsepar"
 KBUILD_BUILD_HOST="ENGRahseparsHOST"

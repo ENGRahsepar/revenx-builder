@@ -142,5 +142,10 @@ cd "$WORK/verify-dlkm"
 diff -rq "$MODULES/vendor_dlkm/lib/modules" \
     "$WORK/verify-dlkm/extracted/vendor_dlkm-new/lib/modules"
 
+for firmware in gpueb sspm vcp; do
+    cmp "$FIRMWARE_DIR/$firmware.img" "$AK3_DIR/firmware/$firmware.img"
+done
+
 printf 'vendor_boot modules: %s; vendor_dlkm modules verified byte-for-byte\n' "$actual_first"
-printf 'DTB and kernel payloads verified; no partitions or device images were written.\n'
+printf 'DTB, kernel and %s firmware payloads verified; no partitions or device images were written.\n' \
+    "$XAGA_VCP_FIRMWARE"

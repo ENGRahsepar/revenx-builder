@@ -196,6 +196,14 @@ package_revenx() {
         cp -fp "$WORKSPACE/scripts/revenx-debug.sh" "$stage/vendor_boot/revenx-debug.sh"
     fi
 
+    rm -rf "$AK3_DIR/firmware"
+    mkdir -p "$AK3_DIR/firmware"
+    for firmware in gpueb sspm vcp; do
+        package_require_file "$FIRMWARE_DIR/$firmware.img"
+        cp -fp "$FIRMWARE_DIR/$firmware.img" "$AK3_DIR/firmware/"
+    done
+    printf '%s\n' "$XAGA_VCP_FIRMWARE" > "$AK3_DIR/firmware/profile"
+
     tar -C "$stage" -cvpf - vendor_boot vendor_dlkm | xz -9e -T0 > "$OUT_DIR/module.tar.xz"
     cp -fp "$OUT_DIR/module.tar.xz" "$AK3_DIR/"
 

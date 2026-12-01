@@ -1,6 +1,48 @@
 #!/system/bin/sh
-# Read-only RevenX diagnostics except for files in /metadata/revenx-debug.
+# Diagnostics write only to /metadata/revenx-debug. The debug-only USB setup
+# adds a persistent ACM function; Android retains control of ADB and the UDC.
 OUT=/metadata/revenx-debug
+
+setup_usb_composite() {
+    usb_gadget=/config/usb_gadget/g1
+    usb_wait=0
+
+    while [ ! -d "$usb_gadget/functions" ] ||
+          [ ! -d "$usb_gadget/configs/b.1" ]; do
+        usb_wait=$((usb_wait + 1))
+        if [ "$usb_wait" -gt 120 ]; then
+            echo "RevenX USB composite: gadget setup timed out" > /dev/kmsg
+            return 1
+        fi
+        sleep 1
+    done
+
+    if [ ! -d "$usb_gadget/functions/acm.gs0" ] &&
+       ! mkdir "$usb_gadget/functions/acm.gs0"; then
+        echo "RevenX USB composite: ACM creation failed" > /dev/kmsg
+        return 1
+    fi
+    if [ -f "$usb_gadget/functions/acm.gs0/console" ]; then
+        echo 1 > "$usb_gadget/functions/acm.gs0/console" || {
+            echo "RevenX USB composite: console enable failed" > /dev/kmsg
+            return 1
+        }
+    fi
+
+    # Android init removes f1-f3 and the gadget HAL removes function* links.
+    # This distinct link survives both resets, while Android adds ffs.adb and
+    # controls enumeration. Do not write UDC here or claim the gadget early.
+    if [ ! -L "$usb_gadget/configs/b.1/revenx-acm" ] &&
+       ! ln -s "$usb_gadget/functions/acm.gs0"            "$usb_gadget/configs/b.1/revenx-acm"; then
+        echo "RevenX USB composite: ACM link failed" > /dev/kmsg
+        return 1
+    fi
+
+    echo "RevenX USB composite: ACM console ready; ADB remains enabled" > /dev/kmsg
+}
+
+# Launch before SELinux loads so the delayed ConfigFS setup retains access.
+setup_usb_composite &
 
 # This process starts before Android loads SELinux policy. Prepare the mount
 # and every output descriptor now; later captures must not depend on new

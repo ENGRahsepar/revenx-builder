@@ -27,7 +27,7 @@ The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38,
 
 If the device hangs before adbd starts, use the separate `BOOT_DEBUG=1 ./build.sh all` candidate after explicit confirmation. Its helper starts `/system/bin/sh` before SELinux loads, keeps that process alive for all captures, retries after 20, 40, and 60 seconds, and writes to `/metadata/revenx-debug`. It mounts `/metadata` read-write only when necessary for capture and opens every output file before SELinux loads, so delayed writes do not depend on later metadata permissions. It writes nowhere else. Return to recovery and mount `/metadata` read-only to retrieve the files. Do not use `/data` for these logs: it is encrypted and inaccessible in this failure state. The debug helper does not change props, SELinux policy, services, or boot configuration, and it is excluded from vanilla builds.
 
-For live output before adbd starts, the debug build also exposes a `g_serial` CDC-ACM console with `CON_ENABLED` and without `CON_PRINTBUFFER`, so only new kernel messages are sent. After it enumerates, use `screen /dev/ttyACM0 115200` or `cat /dev/ttyACM0` on the build host. The gadget interface is occupied in this debug mode; VNL disables it.
+For live output with ADB available, the debug build disables legacy `g_serial` and exposes a ConfigFS `acm.gs0` console through the persistent `revenx-acm` link. Android retains control of FunctionFS ADB and UDC enumeration, and its `f1`-`f3`/`function*` reset operations do not remove the ACM link. The console uses `CON_ENABLED` without `CON_PRINTBUFFER`, so only new kernel messages are sent. After Android enumerates the composite, use `screen /dev/ttyACM0 115200` or `cat /dev/ttyACM0` on the build host; `adb` should remain available at the same time. VNL disables the console and does not create the composite function.
 
 After Android starts, run this on the build host:
 
@@ -44,3 +44,9 @@ Important evidence includes init failures, `Unknown symbol`, GPUEB/IPI errors, m
 If recovery or Android fails, return to the verified backup using the established recovery/fastboot path. Do not repeatedly flash experimental builds over the only working installation.
 
 Analyze logs before changing anything else. Keep fixes narrow and reversible. PQ startup needs no adapter; unsupported rich PQ features must not receive fake success handlers. Keep any future BakaSU/SUSFS/LXC/NoMount work separate from this vanilla test. No OTA or validated release should be published from a successful build alone.
+
+## Firmware-matched candidates
+
+Build Aristotle candidates with `XAGA_VCP_FIRMWARE=aristotle` and a fresh `KERNEL_OUT`/`OUT_DIR`. Validation compares every packaged firmware image byte-for-byte with the selected profile. Installation writes `gpueb`, `sspm` and `vcp` on the active slot as well as the normal kernel images; confirm this before flashing. Keep the native images and a native-profile package for rollback before installing Aristotle firmware. Returning to 5.10 requires restoring native `gpueb`, `sspm` and `vcp`, not only the old kernel.
+
+For the combined USB test, verify `adb devices` and `/dev/ttyACM0` at the same time. The ConfigFS link must remain `configs/b.1/revenx-acm` after Android USB resets, and `functions/ffs.adb` must appear through Android's normal `f1` link. Do not enable legacy `g_serial` in this candidate.
