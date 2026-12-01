@@ -191,9 +191,11 @@ package_revenx() {
     package_second_stage "$stage"
     rm -rf "$stage/depmod_all"
 
+    rm -f "$AK3_DIR/revenx-selinux-permissive"
     if [[ "$BOOT_DEBUG" == "1" ]]; then
         package_require_file "$WORKSPACE/scripts/revenx-debug.sh"
         cp -fp "$WORKSPACE/scripts/revenx-debug.sh" "$stage/vendor_boot/revenx-debug.sh"
+        : > "$AK3_DIR/revenx-selinux-permissive"
     fi
 
     rm -rf "$AK3_DIR/firmware"

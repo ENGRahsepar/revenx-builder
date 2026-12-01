@@ -34,6 +34,25 @@ tar -xpf "$OUT_DIR/module.tar.xz" -C "$MODULES"
 cd "$WORK/boot"
 "$BIN/magiskboot" unpack -h "$I/boot.img" > unpack.log 2>&1 || true
 [[ -s kernel ]]
+extra_cmdline=clk_ignore_unused
+if [[ "$BOOT_DEBUG" == "1" ]]; then
+    extra_cmdline="$extra_cmdline enforcing=0 androidboot.selinux=permissive"
+    [[ -f "$AK3_DIR/revenx-selinux-permissive" ]] || {
+        printf 'Missing debug SELinux marker\n' >&2
+        exit 1
+    }
+else
+    [[ ! -e "$AK3_DIR/revenx-selinux-permissive" ]] || {
+        printf 'VNL contains the debug SELinux marker\n' >&2
+        exit 1
+    }
+fi
+original_cmdline="$(sed -n 's/^cmdline=//p' cmdline.txt 2>/dev/null || sed -n 's/^cmdline=//p' header)"
+if [[ -f cmdline.txt ]]; then
+    printf '%s %s\n' "$original_cmdline" "$extra_cmdline" > cmdline.txt
+else
+    sed -i "s|^cmdline=.*|cmdline=$original_cmdline $extra_cmdline|" header
+fi
 "$BIN/zstd" -d -q --no-progress -o Image "$AK3_DIR/Image.zst"
 "$BIN/magiskboot" compress=gzip Image Image.gz
 cp -f Image.gz kernel
@@ -119,6 +138,12 @@ mkdir -p "$WORK/verify-boot" "$WORK/verify-vendor" "$WORK/verify-dlkm"
 cd "$WORK/verify-boot"
 "$BIN/magiskboot" unpack -h "$WORK/boot/boot-new.img" > unpack.log 2>&1 || true
 cmp kernel "$WORK/boot/Image"
+if [[ "$BOOT_DEBUG" == "1" ]]; then
+    grep -q 'enforcing=0' header
+    grep -q 'androidboot.selinux=permissive' header
+else
+    ! grep -q 'enforcing=0\|androidboot.selinux=permissive' header
+fi
 cd "$WORK/verify-vendor"
 "$BIN/magiskboot" unpack -h "$WORK/vendor_boot/vendor_boot-new.img" > unpack.log 2>&1 || true
 cmp dtb "$AK3_DIR/dt/dtb"
