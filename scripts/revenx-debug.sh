@@ -1,6 +1,13 @@
 #!/system/bin/sh
 # Read-only RevenX diagnostics except for files in /metadata/revenx-debug.
 OUT=/metadata/revenx-debug
+if ! grep -q ' /metadata ' /proc/mounts; then
+    mkdir -p /metadata
+    mount -t ext4 /dev/block/by-name/metadata /metadata || exit 1
+fi
+if grep -q ' /metadata [^ ]* [^ ]* ro' /proc/mounts; then
+    mount -o remount,rw /metadata || exit 1
+fi
 mkdir -p "$OUT" || exit 1
 exec > "$OUT/summary.txt" 2>&1
 
@@ -21,6 +28,8 @@ getprop init.svc.pq-2-2
 getprop init.svc.vendor.pq-2-2
 echo "== processes =="
 ps -A
+echo "== mounts =="
+cat /proc/mounts
 echo "== display devices =="
 ls -la /dev/dri /dev/mali0 /dev/mi_display 2>&1
 echo "== surfaceflinger =="
