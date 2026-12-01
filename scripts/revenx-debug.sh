@@ -2,6 +2,8 @@
 # Debug-only Android userspace log bridge for the legacy ttyGS0 console.
 # This does not change properties, services or gadget configuration.
 echo "RevenX debug: userspace helper entered" > /dev/kmsg
+cat /proc/cmdline > /dev/kmsg
+cat /sys/fs/selinux/enforce > /dev/kmsg 2>&1
 
 attempt=0
 while [ "$attempt" -lt 180 ]; do

@@ -36,7 +36,7 @@ cd "$WORK/boot"
 [[ -s kernel ]]
 extra_cmdline=clk_ignore_unused
 if [[ "$BOOT_DEBUG" == "1" ]]; then
-    extra_cmdline="$extra_cmdline enforcing=0 androidboot.selinux=permissive"
+    extra_cmdline="$extra_cmdline enforcing=0 androidboot.selinux=permissive printk.devkmsg=on"
     [[ -f "$AK3_DIR/revenx-selinux-permissive" ]] || {
         printf 'Missing debug SELinux marker\n' >&2
         exit 1
@@ -141,8 +141,17 @@ cmp kernel "$WORK/boot/Image"
 if [[ "$BOOT_DEBUG" == "1" ]]; then
     grep -q 'enforcing=0' header
     grep -q 'androidboot.selinux=permissive' header
+    grep -q 'printk.devkmsg=on' header
 else
     ! grep -q 'enforcing=0\|androidboot.selinux=permissive' header
+fi
+dtc -I dtb -O dts -o "$WORK/verify-boot/dtb.dts" "$AK3_DIR/dt/dtb" 2>/dev/null
+if [[ "$BOOT_DEBUG" == "1" ]]; then
+    grep -q 'enforcing=0' "$WORK/verify-boot/dtb.dts"
+    grep -q 'androidboot.selinux=permissive' "$WORK/verify-boot/dtb.dts"
+    grep -q 'printk.devkmsg=on' "$WORK/verify-boot/dtb.dts"
+else
+    ! grep -q 'enforcing=0\|androidboot.selinux=permissive' "$WORK/verify-boot/dtb.dts"
 fi
 cd "$WORK/verify-vendor"
 "$BIN/magiskboot" unpack -h "$WORK/vendor_boot/vendor_boot-new.img" > unpack.log 2>&1 || true
