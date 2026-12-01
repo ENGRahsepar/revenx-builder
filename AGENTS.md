@@ -8,7 +8,7 @@
 - Use the existing xaga-6.12 AnyKernel3 layout; do not invent a new flashing format.
 - Do not flash packages or publish releases without explicit user confirmation.
 - Device evidence collection must remain read-only; do not change props, services, SELinux, or partitions during log capture.
-- Keep `BOOT_DEBUG=1` separate from vanilla `VNL`. The optional helper starts `/system/bin/sh` before SELinux loads and keeps that process alive for all captures. It may mount `/metadata` read-write for capture, writes only to `/metadata/revenx-debug`, never `/data`, and must not alter boot configuration or device security settings.
+- Keep `BOOT_DEBUG=1` separate from vanilla `VNL`. The optional helper starts `/system/bin/sh` before SELinux loads and keeps that process alive for all captures. It may mount `/metadata` read-write for capture and opens every output file before policy loads. It writes only to `/metadata/revenx-debug`, never `/data`, and must not alter boot configuration or device security settings.
 - Run `./build.sh check` before builds and inspect package contents/module counts after packaging.
 - Run `./build.sh validate` after packaging to verify both symbol suites, Infinity image sizes, kernel/DTB identity, first-stage module counts, and vendor_dlkm contents without flashing.
 - Keep normal-boot and recovery load lists separate; derive both from the complete module dependency graph and include all required first-stage providers. Share vendor_boot providers required by vendor_dlkm across both modes.
