@@ -85,6 +85,13 @@ package_first_stage() {
         "$MODULE_MANIFEST_DIR/modules.load.vendor_boot" "$normal_seeds"
     package_filter_manifest \
         "$MODULE_MANIFEST_DIR/modules.load.recovery" "$recovery_seeds"
+    package_filter_manifest \
+        "$WORKSPACE/config/modules.normal-first-stage" \
+        "$stage/normal-supplemental.seeds"
+    # Recovery-first modules are omitted from the shared vendor_dlkm payload.
+    # Keep their audited stock normal users available through normal vendor_boot.
+    sort -u -o "$normal_seeds" \
+        "$normal_seeds" "$stage/normal-supplemental.seeds"
 
     python3 "$WORKSPACE/scripts/module_graph.py" closure \
         "$global_dep" "$normal_seeds" > "$normal_load"

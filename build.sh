@@ -53,10 +53,12 @@ check_inputs() {
     [[ -f "$LIBELF_ROOT/include/dwarf.h" ]] || die "Missing elfutils headers: $LIBELF_ROOT/include"
     [[ -x "$CLANG_BIN/clang" ]] || die "Missing clang: $CLANG_BIN/clang"
     [[ -x "$CLANG_BIN/llvm-strip" ]] || die "Missing llvm-strip: $CLANG_BIN/llvm-strip"
+    [[ -f "$MODULE_MANIFEST_DIR/modules.load" ]] || die "Missing stock normal manifest"
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.vendor_boot" ]] || die "Missing vendor_boot manifest"
     [[ -f "$MODULE_MANIFEST_DIR/modules.load.recovery" ]] || die "Missing recovery manifest"
     [[ -f "$WORKSPACE/scripts/module_graph.py" ]] || die "Missing module graph helper"
     [[ -f "$WORKSPACE/scripts/check_syms.py" ]] || die "Missing symbol checker"
+    [[ -f "$WORKSPACE/scripts/check_stock_coverage.py" ]] || die "Missing stock coverage checker"
     [[ -f "$WORKSPACE/scripts/validate_symbols.sh" ]] || die "Missing symbol validation driver"
     if [[ "$BOOT_DEBUG" == "1" && ! -f "$WORKSPACE/scripts/revenx-debug.sh" ]]; then
         die "Missing early-boot debug script"
@@ -64,6 +66,7 @@ check_inputs() {
     [[ -f "$WORKSPACE/config/module-aliases.txt" ]] || die "Missing module aliases"
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
     [[ -f "$WORKSPACE/config/modules.deferred" ]] || die "Missing deferred module inventory"
+    [[ -f "$WORKSPACE/config/modules.normal-first-stage" ]] || die "Missing normal first-stage supplement"
     [[ -f "$WORKSPACE/config/firmware-hashes.txt" ]] || die "Missing firmware hash manifest"
     for firmware in gpueb sspm vcp; do
         [[ -s "$FIRMWARE_DIR/$firmware.img" ]] || \

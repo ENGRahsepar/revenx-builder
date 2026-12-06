@@ -1,0 +1,23 @@
+# Stock modules.load entries that also enter recovery's vendor_boot payload.
+# The shared first-stage layout must load them in normal vendor_boot too;
+# otherwise recovery-first placement removes them from normal vendor_dlkm.
+rpmb-mtk.ko
+sec.ko
+
+# Stock normal power/EMI entries that are also recovery-first.
+# Load these through normal vendor_boot without duplicating their recovery files.
+mtk-cqdma.ko
+clk-disable-unused.ko
+mtk-pm-domain-disable-unused.ko
+emi-mpu-hook-v1.ko
+
+# Additional audited stock-normal/recovery overlaps. Their providers already
+# precede them; do not move them into vendor_dlkm or enable early swap.
+clk-dbg-mt6895.ko
+nvt36672c.ko
+reboot-mode.ko
+spmi-mtk-mpu.ko
+syscon-reboot-mode.ko
+xiaomi_touch.ko
+zram.ko
+zsmalloc.ko

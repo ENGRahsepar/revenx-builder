@@ -18,3 +18,10 @@ mt6375-battery.ko: mt6375.ko mt6375-auxadc.ko mt6375-adc.ko mtk_charger_framewor
 ccci_md_clk.ko: ccci_util_lib.ko
 ccci_rtc.ko: ccci_util_lib.ko
 ccci_fsm_scp.ko: ccci_md_all.ko ccmni.ko ccci_auxadc.ko ccci_util_lib.ko mtk_pbm.ko mtk_mdpm.ko mtk_dynamic_loading_throttling.ko mtk_low_battery_throttling.ko pmic_lbat_service.ko scp.ko mtk-afe-external.ko emi.ko emi-mpu.ko mtk_tinysys_ipi.ko mtk_rpmsg_mbox.ko mtk-mbox.ko clk-common.ko
+
+# R54 native cleanup runs only after the DT clock and SCPSYS providers.
+# Keep MFGCFG out of recovery: its native disable-unused node is not present.
+mtk-scpsys-bringup.ko: mtk-scpsys-mt6895.ko
+clk-bringup.ko: mtk-scpsys-bringup.ko
+clk-disable-unused.ko: clk-bringup.ko clk-common.ko clk-mt6895.ko clk-mt6895-adsp.ko clk-mt6895-bus.ko clk-mt6895-cam.ko clk-mt6895-ccu.ko clk-mt6895-img.ko clk-mt6895-mdpsys.ko clk-mt6895-mmsys.ko clk-mt6895-peri.ko clk-mt6895-vcodec.ko mtk-scpsys-mt6895.ko
+mtk-pm-domain-disable-unused.ko: clk-disable-unused.ko mtk-scpsys-mt6895.ko

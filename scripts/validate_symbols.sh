@@ -37,4 +37,9 @@ for profile in normal recovery; do
     fi
     tail -n 2 "$S/report-$profile.txt"
 done
+printf '[RevenX symbols] Checking stock-normal coverage\n'
+if ! python3 "$WORKSPACE/scripts/check_stock_coverage.py" \
+    "$WORKSPACE" "$MODULE_MANIFEST_DIR/modules.load"; then
+    status=1
+fi
 exit "$status"

@@ -7,6 +7,7 @@ RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pip
 - Build the kernel and all source-selected modules with `JOBS=8`; the 316-module count is historical 6.12 evidence until the 7.3 inventory is generated.
 - Use AOSP Clang and isolated `kernel-build-tools` libelf headers/libraries.
 - Build a complete depmod graph, then derive separate dependency-closed normal-boot and recovery vendor_boot manifests from the existing xaga seeds, sharing any providers required by vendor_dlkm across both modes.
+- Keep the audited stock-normal entries in `config/modules.normal-first-stage` loaded when recovery-first placement would otherwise remove them from the shared vendor_dlkm payload; do not promote the entire stock generic load list.
 - Place all remaining modules in vendor_dlkm and generate deterministic dependency-ordered `modules.load` files.
 - Apply the explicit audited xaga filename aliases and non-symbol MediaTek probe dependencies from `config/`; revalidate aliases against actual 7.3 module filenames instead of silently substituting drivers.
 - Fail packaging on missing graph modules or dependency cycles; strip debug sections without removing `.symtab` or `__ksymtab`.
@@ -52,6 +53,10 @@ The complete build must run in this order: `kernel`, `modules`, `dtbs`, then `pa
 See [TESTING.md](TESTING.md) for the controlled device-test sequence and rollback checklist.
 
 `./build.sh package` verifies required inputs, splits actual module filenames, creates depmod metadata, writes a new AK3 zip, and records its SHA-256 in `out/SHA256SUMS`. Before any device test, inspect the zip and module counts. Flashing requires explicit user confirmation.
+
+`./build.sh validate` also runs `scripts/check_stock_coverage.py`: every stock-normal module included in the package must either appear in the generated normal load list or remain available for deferred loading from `vendor_dlkm`. This prevents recovery-first union staging from silently removing a normal-boot provider while the symbol suites still pass.
+
+Current 7.3 local evidence is `validate-009.log`: 371 staged modules, zero errors in the 362-module normal and 356-module recovery symbol suites, 174 stock entries passing coverage, 215 vendor_boot and 156 vendor_dlkm files, and a successful no-flash Infinity rehearsal. The NORMAL direct-coupled camera restoration is included; HCP and imgsys package modules are byte-identical to the pre-camera `validate-008` package. Candidate ZIP SHA-256 is `618b0accfd3294340e5b8debe519130589b4c3498a1a929bc4a1260eb09d6dc6`. These results are not a device boot or HAL compatibility claim.
 
 After an explicitly confirmed device test, collect read-only evidence with:
 

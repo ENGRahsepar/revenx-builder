@@ -11,6 +11,7 @@ The development target is vanilla RevenX 7.3.0 with native xaga firmware, r54 UK
 - Confirm the active slot and a reliable recovery/rollback path. Do not replace both slots with an unvalidated kernel.
 - Keep Infinity's vendor, VCP/SSPM/GPUEB partition images, and restored camera userspace unchanged. Do not install KuruKurunel's customized vendor.
 - Verify the ZIP integrity and compare `out/SHA256SUMS` with the actual package hash.
+- Require `./build.sh validate` to finish with zero symbol/order errors and a stock-normal coverage pass. In `out/packaging`, inspect every `config/modules.normal-first-stage` entry for exactly one normal and recovery vendor_boot load, no `vendor_dlkm` file/load duplicate, and the required provider order: `zsmalloc` before `zram`, `reboot-mode` before `syscon-reboot-mode`, `spmi-mtk-pmif` before `spmi-mtk-mpu`, `xiaomi_touch` before `nvt36672c`, and the native SCPSYS/clock and EMI chains.
 - Keep the device charged and do not interrupt image writes.
 
 ## Test sequence
