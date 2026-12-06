@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034
 
 KERNEL_NAME="RevenX"
-KERNEL_VERSION="6.12.119"
+KERNEL_VERSION="7.3.0"
 BOOT_DEBUG="${BOOT_DEBUG:-0}"
 if [[ "$BOOT_DEBUG" == "1" ]]; then
     VARIANT="VNL-DEBUG"
@@ -14,7 +14,7 @@ else
 fi
 LOCALVERSION="-RevenX"
 
-KERNEL_SRC="${KERNEL_SRC:-$WORKSPACE/../revenx-6.12}"
+KERNEL_SRC="${KERNEL_SRC:-$HOME/Documents/RevenX-android18-7.3}"
 KERNEL_OUT="${KERNEL_OUT:-$KERNEL_SRC/out}"
 AK3_DIR="${AK3_DIR:-$WORKSPACE/../revenx-anykernel3}"
 OUT_DIR="${OUT_DIR:-$WORKSPACE/out}"

@@ -1,25 +1,25 @@
 # RevenX builder
 
-RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pipeline. It uses the KuruKurunel xaga base updated through Android 16/Linux 6.12.119 LTS and keeps the previous xaga update mechanics instead of creating a new flashing format.
+RevenX is an independent xaga (MT6895) kernel build and AnyKernel3 packaging pipeline. This checkout targets the `revenx-android18-7.3` development branch and Android 18/Linux 7.3.0 while keeping the previous xaga update mechanics instead of creating a new flashing format. The 7.3 source and build remain unvalidated until the checks in this document complete successfully.
 
 ## Current scope
 
-- Build the kernel and all 316 modules with `JOBS=8`.
+- Build the kernel and all source-selected modules with `JOBS=8`; the 316-module count is historical 6.12 evidence until the 7.3 inventory is generated.
 - Use AOSP Clang and isolated `kernel-build-tools` libelf headers/libraries.
 - Build a complete depmod graph, then derive separate dependency-closed normal-boot and recovery vendor_boot manifests from the existing xaga seeds, sharing any providers required by vendor_dlkm across both modes.
 - Place all remaining modules in vendor_dlkm and generate deterministic dependency-ordered `modules.load` files.
-- Apply explicit xaga 5.10-to-6.12 filename aliases and audited non-symbol MediaTek probe dependencies from `config/`.
+- Apply the explicit audited xaga filename aliases and non-symbol MediaTek probe dependencies from `config/`; revalidate aliases against actual 7.3 module filenames instead of silently substituting drivers.
 - Fail packaging on missing graph modules or dependency cycles; strip debug sections without removing `.symtab` or `__ksymtab`.
 - Package `Image.zst`, `module.tar.xz`, `dt/dtb`, and `dt/dtbo.img` in the xaga-6.12 AnyKernel3 layout.
 - Do not flash or publish artifacts automatically.
 
-The stock DTBO from the current Infinity X build is reused. KuruKurunel's `xaga.dtb` supplies the 6.12 base. No MGLRU or root integration is included in the current VNL variant.
+The stock DTBO from the current Infinity X build is reused. The RevenX `xaga.dtb` supplies the 7.3 base after it builds successfully. No MGLRU or root integration is included in the current VNL variant.
 
 ## Requirements
 
 The current checkout expects these existing paths:
 
-- Kernel source: `../revenx-6.12` (build artifacts are read from `../revenx-6.12/out`)
+- Kernel source: `~/Documents/RevenX-android18-7.3` (build artifacts are read from `~/Documents/RevenX-android18-7.3/out`). The path must not contain spaces; Linux 7.3 Kbuild rejects them.
 - AnyKernel3: `../revenx-anykernel3` (RevenX packages are written to `revenx-builder/out`)
 - Clang: `~/esk_builder/clang`
 - AOSP build tools: `~/infinity/prebuilts/kernel-build-tools/linux-x86`
@@ -33,6 +33,7 @@ Override paths and settings in the environment or `config.sh` as needed.
 ```bash
 ./build.sh env       # show resolved settings
 ./build.sh check     # validate inputs without compiling
+./build.sh config    # regenerate .config from xaga_defconfig
 ./build.sh kernel    # build kernel and in-tree modules
 ./build.sh modules   # build and stage vendor modules
 ./build.sh dtbs      # build xaga.dtb

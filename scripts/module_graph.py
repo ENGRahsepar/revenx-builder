@@ -97,14 +97,19 @@ def resolve_manifest(module_dir: str, seed_path: str, alias_path: str) -> set[st
     directory = Path(module_dir)
     available = {path.name for path in directory.glob("*.ko")}
     resolved = set()
+    missing = []
     for seed in sorted(read_manifest(seed_path)):
         module = aliases.get(seed, seed)
         if module not in available:
-            print(f"Skipping unavailable xaga seed: {seed}", file=sys.stderr)
+            resolution = f"{seed} -> {module}" if module != seed else seed
+            missing.append(resolution)
             continue
         if module != seed:
             print(f"Resolved xaga module alias: {seed} -> {module}", file=sys.stderr)
         resolved.add(module)
+    if missing:
+        raise ValueError(
+            "Required xaga seed(s) unavailable: " + ", ".join(missing))
     return resolved
 
 

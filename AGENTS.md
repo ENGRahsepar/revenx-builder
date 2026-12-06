@@ -1,6 +1,7 @@
 # RevenX project instructions
 
 - Use `JOBS=8` for kernel builds.
+- For the Android 18 port, keep `KERNEL_VERSION=7.3.0` and the default source at `~/Documents/RevenX-android18-7.3`; the source/output path must not contain spaces because Linux 7.3 Kbuild rejects them. Treat the 316-module inventory and 6.12 aliases as historical until regenerated and audited from actual 7.3 outputs; never force packaging with missing modules.
 - Keep the vanilla `VNL` variant separate from future rooted RevenX variants.
 - Do not reintroduce MGLRU.
 - Preserve the guarded RGB888 AFBC correction; do not replace it with global mapper/format changes.
@@ -16,3 +17,4 @@
 - Keep renamed module seeds in `config/module-aliases.txt` explicit and preserve the audited non-symbol probe dependencies in `config/module-dependencies.txt`; do not silently substitute similarly named drivers.
 - When changing build behavior, update `README.md` and this file.
 - Keep `native` and `aristotle` firmware profiles reproducible. `XAGA_VCP_FIRMWARE` must select the matching DTS, VCP modules and `gpueb.img`/`sspm.img`/`vcp.img` payload together; never mix profiles. Aristotle uses `xaga-aristotle.dts` without a fixed GPUEB memory reservation. Packages flash the included firmware only to the active slot when the user explicitly installs them. Preserve `firmware/xaga-native` for rollback.
+- Regenerate `out/kernel/.config` from `xaga_defconfig` before each source build target so defconfig corrections propagate to incremental builds. Run `modules_prepare` before external modules so `include/config/auto.conf` cannot retain superseded selections. Reapply the explicit VNL/debug overrides afterward; do not rely on `olddefconfig` to remove superseded built-in providers or restore `MALI_DEVFREQ`. Keep duplicate in-tree clock/pinctrl helpers disabled when their pinned external providers are packaged.

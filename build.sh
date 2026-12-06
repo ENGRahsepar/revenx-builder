@@ -63,6 +63,7 @@ check_inputs() {
     fi
     [[ -f "$WORKSPACE/config/module-aliases.txt" ]] || die "Missing module aliases"
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
+    [[ -f "$WORKSPACE/config/modules.deferred" ]] || die "Missing deferred module inventory"
     [[ -f "$WORKSPACE/config/firmware-hashes.txt" ]] || die "Missing firmware hash manifest"
     for firmware in gpueb sspm vcp; do
         [[ -s "$FIRMWARE_DIR/$firmware.img" ]] || \

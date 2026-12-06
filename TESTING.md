@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38, the guarded AFBC correction, the legacy Infinity X HWC adapter, and all six native camera sensors. It contains no root integration and no MGLRU. Local compilation and repacking do not prove device boot or hardware compatibility.
+The development target is vanilla RevenX 7.3.0 with native xaga firmware, r54 UK 1.38, the guarded AFBC correction, the legacy Infinity X HWC adapter, and all six native camera sensors. It contains no root integration and no MGLRU. The 7.3 candidate is not yet device-validated; inherited 6.12 results do not count as 7.3 evidence. Local compilation and repacking do not prove device boot or hardware compatibility.
 
 ## Before flashing
 
@@ -17,7 +17,7 @@ The candidate is vanilla RevenX 6.12.119 with native xaga firmware, r54 UK 1.38,
 
 1. Boot recovery first. Check kernel startup, UFS, first-stage mounts, RevenX logo, panel/backlight, touch, and `Unknown symbol`/duplicate-symbol errors.
 2. Boot Android normally. Check normal init startup, `sys.boot_completed`, SurfaceFlinger, HWC, and PQ service registration. The legacy HWC diagnostic should appear when HWC uses the old layering ABI.
-3. Verify `uname -a` reports 6.12.119-RevenX and every loaded module has matching 6.12.119-RevenX vermagic.
+3. Verify `uname -a` reports 7.3.0-RevenX and every loaded module has matching 7.3.0-RevenX vermagic.
 4. Check native GPUEB/VCP/SSPM probe and IPI errors, display frame takeover, brightness, refresh, screen off/on, and suspend/resume.
 5. Check `/dev/mali0`, EGL, Vulkan 1.3, and actual 3D rendering. Preserve r54 UK 1.38; do not replace graphics userspace to mask a kernel failure.
 6. Check RGB888/AFBC, video layers, screenshots, charging, USB, touch, camera preview/video, and every available sensor variant.

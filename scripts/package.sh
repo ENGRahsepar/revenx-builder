@@ -130,6 +130,10 @@ package_second_stage() {
     local mods_dir="$payload/lib/modules"
     local depmod_dir="$depmod_root/lib/modules/0.0"
     local remaining="$stage/second-stage.list"
+    local deferred="$stage/deferred.list"
+    local eager="$stage/second-stage-eager.list"
+    local load_closure="$stage/second-stage-load.closure"
+    local conflicts="$stage/deferred-conflicts.list"
     local module name
     local -a modules
 
@@ -142,12 +146,37 @@ package_second_stage() {
         fi
     done
 
+    package_filter_manifest \
+        "$WORKSPACE/config/modules.deferred" "$deferred"
+    while read -r name; do
+        [[ -n "$name" ]] || continue
+        grep -qxF "$name" "$remaining" || \
+            die "Deferred module is not in vendor_dlkm: $name"
+    done < "$deferred"
+
+    : > "$eager"
+    while read -r name; do
+        [[ -n "$name" ]] || continue
+        if ! grep -qxF "$name" "$deferred"; then
+            printf '%s\n' "$name" >> "$eager"
+        fi
+    done < "$remaining"
+
+    # Deferred files stay installed for the stock RC insmod actions.
     mapfile -t modules < "$remaining"
     package_copy_modules "$mods_dir" "${modules[@]}"
     cp -p "$mods_dir"/*.ko "$depmod_dir/"
     package_depmod "$depmod_root" "$mods_dir"
+
+    # Do not let an eager consumer make modprobe load an RC-managed provider.
+    python3 "$WORKSPACE/scripts/module_graph.py" closure \
+        "$mods_dir/modules.dep" "$eager" > "$load_closure"
+    grep -F -x -f "$deferred" "$load_closure" > "$conflicts" || true
+    if [[ -s "$conflicts" ]]; then
+        die "Eager modules depend on deferred modules: $(tr '\n' ' ' < "$conflicts")"
+    fi
     python3 "$WORKSPACE/scripts/module_graph.py" order \
-        "$mods_dir/modules.dep" > "$mods_dir/modules.load"
+        "$mods_dir/modules.dep" "$load_closure" > "$mods_dir/modules.load"
     rm -rf "$depmod_root"
 
     cat > "$AK3_DIR/config/vendor_dlkm_fs_config" <<'EOF'

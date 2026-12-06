@@ -13,3 +13,8 @@ mtk_gpu_qos.ko: mtk_qos.ko
 mtk_qos.ko: sspm_v3.ko tinysys-scmi.ko
 sspm_v3.ko: tinysys-scmi.ko
 mt6375-battery.ko: mt6375.ko mt6375-auxadc.ko mt6375-adc.ko mtk_charger_framework.ko charger_class.ko
+
+# R54 CCCI probe and symbol-provider ordering for the restored module names.
+ccci_md_clk.ko: ccci_util_lib.ko
+ccci_rtc.ko: ccci_util_lib.ko
+ccci_fsm_scp.ko: ccci_md_all.ko ccmni.ko ccci_auxadc.ko ccci_util_lib.ko mtk_pbm.ko mtk_mdpm.ko mtk_dynamic_loading_throttling.ko mtk_low_battery_throttling.ko pmic_lbat_service.ko scp.ko mtk-afe-external.ko emi.ko emi-mpu.ko mtk_tinysys_ipi.ko mtk_rpmsg_mbox.ko mtk-mbox.ko clk-common.ko
