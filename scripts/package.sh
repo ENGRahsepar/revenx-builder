@@ -116,6 +116,19 @@ package_first_stage() {
         "$global_dep" "$normal_selected" > "$normal_load"
     python3 "$WORKSPACE/scripts/module_graph.py" order \
         "$global_dep" "$recovery_selected" > "$recovery_load"
+
+    # Recovery uses first-stage cleanup; normal mode must use second stage.
+    # Keep the pair at the end so every consumer probes before cleanup.
+    package_filter_manifest \
+        "$WORKSPACE/config/modules.recovery-second-overlap" \
+        "$stage/recovery-second-overlap.list"
+    grep -vxF -f "$WORKSPACE/config/modules.recovery-second-overlap" \
+        "$normal_load" > "$stage/normal-first-stage.filtered"
+    mv "$stage/normal-first-stage.filtered" "$normal_load"
+    grep -vxF -f "$WORKSPACE/config/modules.recovery-second-overlap" \
+        "$recovery_load" > "$stage/recovery-first-stage.filtered"
+    mv "$stage/recovery-first-stage.filtered" "$recovery_load"
+    cat "$stage/recovery-second-overlap.list" >> "$recovery_load"
     sort -u "$normal_load" "$recovery_load" > "$manifest"
 
     mapfile -t modules < "$manifest"
@@ -152,6 +165,13 @@ package_second_stage() {
             printf '%s\n' "$name" >> "$remaining"
         fi
     done
+    # The recovery-first/normal-second overlap intentionally has one file in
+    # each payload, but is loaded only by normal's second-stage service.
+    package_filter_manifest \
+        "$WORKSPACE/config/modules.recovery-second-overlap" \
+        "$stage/recovery-second-overlap.list"
+    cat "$stage/recovery-second-overlap.list" >> "$remaining"
+    sort -u -o "$remaining" "$remaining"
 
     package_filter_manifest \
         "$WORKSPACE/config/modules.deferred" "$deferred"
@@ -184,6 +204,10 @@ package_second_stage() {
     fi
     python3 "$WORKSPACE/scripts/module_graph.py" order \
         "$mods_dir/modules.dep" "$load_closure" > "$mods_dir/modules.load"
+    grep -vxF -f "$WORKSPACE/config/modules.recovery-second-overlap" \
+        "$mods_dir/modules.load" > "$stage/second-stage-ordered.load"
+    mv "$stage/second-stage-ordered.load" "$mods_dir/modules.load"
+    cat "$stage/recovery-second-overlap.list" >> "$mods_dir/modules.load"
     rm -rf "$depmod_root"
 
     cat > "$AK3_DIR/config/vendor_dlkm_fs_config" <<'EOF'

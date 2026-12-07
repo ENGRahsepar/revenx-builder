@@ -1,0 +1,5 @@
+# Recovery loads these in vendor_boot; normal mode loads them in vendor_dlkm.
+# Duplicate files are intentional, but each boot mode loads them exactly once.
+# Keep this order: clock cleanup before power-domain cleanup, after all consumers.
+clk-disable-unused.ko
+mtk-pm-domain-disable-unused.ko

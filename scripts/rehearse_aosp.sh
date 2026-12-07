@@ -147,9 +147,9 @@ else
 fi
 dtc -I dtb -O dts -o "$WORK/verify-boot/dtb.dts" "$AK3_DIR/dt/dtb" 2>/dev/null
 if [[ "$BOOT_DEBUG" == "1" ]]; then
-    grep -q 'enforcing=0' "$WORK/verify-boot/dtb.dts"
-    grep -q 'androidboot.selinux=permissive' "$WORK/verify-boot/dtb.dts"
-    grep -q 'printk.devkmsg=on' "$WORK/verify-boot/dtb.dts"
+    grep -Eq 'enforcing[[:space:]]*=[[:space:]]*"?0"?' "$WORK/verify-boot/dtb.dts"
+    grep -Eq 'androidboot.selinux[[:space:]]*=[[:space:]]*"permissive"' "$WORK/verify-boot/dtb.dts"
+    grep -Eq 'printk.devkmsg[[:space:]]*=[[:space:]]*"on"' "$WORK/verify-boot/dtb.dts"
 else
     ! grep -q 'enforcing=0\|androidboot.selinux=permissive' "$WORK/verify-boot/dtb.dts"
 fi

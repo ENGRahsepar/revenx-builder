@@ -67,6 +67,7 @@ check_inputs() {
     [[ -f "$WORKSPACE/config/module-dependencies.txt" ]] || die "Missing extra module dependencies"
     [[ -f "$WORKSPACE/config/modules.deferred" ]] || die "Missing deferred module inventory"
     [[ -f "$WORKSPACE/config/modules.normal-first-stage" ]] || die "Missing normal first-stage supplement"
+    [[ -f "$WORKSPACE/config/modules.recovery-second-overlap" ]] || die "Missing recovery/second-stage overlap inventory"
     [[ -f "$WORKSPACE/config/modules.stock-omissions" ]] || die "Missing stock omission dispositions"
     [[ -f "$WORKSPACE/config/firmware-hashes.txt" ]] || die "Missing firmware hash manifest"
     for firmware in gpueb sspm vcp; do

@@ -24,8 +24,12 @@ cat "$KERNEL_OUT/kernel/Module.symvers" \
     "$KERNEL_OUT/vendor-modules/Module.symvers" > "$S/combined.symvers"
 cat "$P/vendor_boot/lib/modules/modules.load" \
     "$P/vendor_dlkm/lib/modules/modules.load" > "$S/modules.load.normal"
+# Recovery does not run normal's second-stage insmod service. The two
+# recovery-first/normal-second overlap modules therefore load exactly once.
+grep -vxF -f "$WORKSPACE/config/modules.recovery-second-overlap" \
+    "$P/vendor_dlkm/lib/modules/modules.load" > "$S/recovery-second-stage.load"
 cat "$P/vendor_boot/lib/modules/modules.load.recovery" \
-    "$P/vendor_dlkm/lib/modules/modules.load" > "$S/modules.load.recovery"
+    "$S/recovery-second-stage.load" > "$S/modules.load.recovery"
 
 status=0
 for profile in normal recovery; do

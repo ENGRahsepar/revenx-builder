@@ -7,8 +7,6 @@ sec.ko
 # Stock normal power/EMI entries that are also recovery-first.
 # Load these through normal vendor_boot without duplicating their recovery files.
 mtk-cqdma.ko
-clk-disable-unused.ko
-mtk-pm-domain-disable-unused.ko
 emi-mpu-hook-v1.ko
 
 # Additional audited stock-normal/recovery overlaps. Their providers already
