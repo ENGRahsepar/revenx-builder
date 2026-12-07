@@ -7,6 +7,7 @@ The development target is vanilla RevenX 7.3.0 with native xaga firmware, r54 UK
 ## Before flashing
 
 - Flash only after explicit user confirmation. The builder and AK3 repositories never flash automatically.
+- Require an unlocked/verification-relaxed device configuration. Strict locked/verified AVB boot is unsupported: the repacked boot/vendor_boot descriptors are not re-signed and vendor_dlkm has no signed hash-tree/FEC/footer. The supplied Infinity top-level boot digest already disagrees with the actual image, so `PATCH_VBMETA_FLAG` or `HASHTREE_DISABLED` alone cannot prove signed-boot compatibility. Do not install on a locked or verification-enforcing configuration.
 - Keep the working Infinity X installation and a verified backup of its boot, vendor_boot, vendor_dlkm, and DTBO images, plus the existing working RevenX 6.12.38 candidate.
 - Confirm the active slot and a reliable recovery/rollback path. Do not replace both slots with an unvalidated kernel.
 - Keep Infinity's vendor, VCP/SSPM/GPUEB partition images, and restored camera userspace unchanged. Do not install KuruKurunel's customized vendor.

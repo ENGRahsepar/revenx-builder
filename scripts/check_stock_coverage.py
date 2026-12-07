@@ -44,23 +44,39 @@ def main() -> None:
     dlkm = {path.name for path in (packaging / "vendor_dlkm/lib/modules").glob("*.ko")}
     boot_keys = {key(name) for name in boot}
     dlkm_keys = {key(name) for name in dlkm}
+    omissions = names_in(builder / "config/modules.stock-omissions")
+    omission_keys = {key(name) for name in omissions}
 
     missing = []
+    stale_omissions = []
     deferred = 0
+    documented = 0
     for name in sorted(stock, key=key):
         normalized = key(name)
-        if normalized in normal_keys or normalized in dlkm_keys:
+        loaded_or_deferred = normalized in normal_keys or normalized in dlkm_keys
+        packaged = loaded_or_deferred or normalized in boot_keys
+        if normalized in omission_keys:
+            if packaged:
+                stale_omissions.append(name)
+            else:
+                documented += 1
+        elif loaded_or_deferred:
             deferred += normalized in dlkm_keys and normalized not in normal_keys
-        elif normalized in boot_keys:
+        else:
             missing.append(name)
 
+    if stale_omissions:
+        print("Modules restored but still recorded as intentional omissions:", file=sys.stderr)
+        for name in stale_omissions:
+            print(f"  {name}", file=sys.stderr)
+        raise SystemExit(1)
     if missing:
-        print("Stock-normal modules removed from both normal load and vendor_dlkm:", file=sys.stderr)
+        print("Stock-normal modules absent without a documented disposition:", file=sys.stderr)
         for name in missing:
             print(f"  {name}", file=sys.stderr)
         raise SystemExit(1)
     print(f"Stock-normal coverage passed: {len(stock)} stock entries checked; "
-          f"{deferred} deferred modules remain in vendor_dlkm")
+          f"{deferred} deferred, {documented} documented omissions")
 
 
 if __name__ == "__main__":

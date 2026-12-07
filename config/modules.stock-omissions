@@ -1,0 +1,58 @@
+# Audited stock-normal literal filenames that may remain absent on xaga.
+# AUDIT ALLOWLIST ONLY: do not use these entries as build/package/load seeds.
+# Every active entry has an individual disposition in ../AUDIT.md.
+# Deliberately excluded MUST-RESTORE names:
+#   mtk-dvfsrc-start.ko, kshrink_slabd.ko, kshrink_lruvecd.ko
+# asix.ko and ax88179_178a.ko are handled separately and are out of scope.
+
+# ALTERNATE TOUCH: xaga DT enables Novatek SPI and nvt36672c.ko is packaged.
+gt9886.ko
+gt9896s.ko
+
+# EXACT PROVIDER: protected_memory_allocator.ko has the same OF alias/phandle.
+mali_prot_alloc.ko
+# EXACT PROVIDER: mali_kbase.ko links native MGM; physical-MGM DT node is absent.
+mali_mgm.ko
+# EXACT PROVIDER: mali_kbase.ko has the same Mali OF alias and UK 1.38 ABI.
+mali_kbase_mt6895.ko
+
+# ALTERNATE AUDIO SWITCH: ET7480 is only in aristotle/plato, not xaga DT.
+et7480.ko
+# ALTERNATE SMART PA: RT5512 node is commented out; TFA9874 driver is packaged.
+snd-soc-rt5512.ko
+# RT5512-ONLY HELPER: no consumer with TFA9874 selected by DT/userspace.
+richtek_spm_cls.ko
+
+# TEST ONLY: R54 creates debugfs/cmdq/cmdq-test for write-triggered test IDs.
+cmdq-test.ko
+
+# ALTERNATE ACTUATORS: xaga's only AF node is DW9800V and dw9800v.ko is packaged.
+lc898229.ko
+gt9764.ko
+gt9772a.ko
+gt9772b.ko
+dw9800w.ko
+ak7377a.ko
+ak7375c.ko
+bu64253gwz.ko
+
+# ALTERNATE FLASH: xaga uses packaged KTD2687 at 0x63, not LM3644.
+lm3644.ko
+
+# DEBUG ONLY: SSC debug sysfs controls; functional mtk-ssc.ko remains packaged.
+mtk-ssc-dbg-v2.ko
+# DEBUG ONLY: SSC-timeout/CCU register logger, not the VMM/DVFS implementation.
+mtk-vmm-dbg.ko
+# DEBUG ONLY: /proc/cpudvfs and EEM diagnostics, not the CPUfreq provider.
+# RevenX SWPM supplies get_devinfo locally, so it no longer needs cpudvfs.ko.
+cpudvfs.ko
+
+# BUILT IN: CONFIG_V4L2_FWNODE=y and required symbols export from vmlinux.
+v4l2-fwnode.ko
+
+# DISABLED ON XAGA: no DT node means R54 exits before sysfs/MPAM hook setup.
+cpuqos_v3.ko
+# PROFILING ONLY: /proc/pmsr SCMI signal profiler; no production consumer.
+pmsr.ko
+# PROFILING ONLY: /proc/spmtwam and trace monitor; no module/userspace consumer.
+spmtwam.ko
